@@ -7,139 +7,198 @@
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
     <style>
-        :root { --p: #1976d2; --a: #d32f2f; --g: #4caf50; }
-        body { font-family: sans-serif; margin: 0; background: #f4f7f6; padding-bottom: 60px; }
-        nav { background: var(--p); color: white; padding: 12px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; transition: 0.3s; }
+        :root { --p: #1976d2; --a: #d32f2f; --g: #4caf50; --y: #fbc02d; }
+        body { font-family: sans-serif; margin: 0; background: #f0f2f5; padding-bottom: 70px; }
+        nav { background: var(--p); color: white; padding: 12px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
         nav.is-admin { background: var(--a) !important; }
-        .card { background: white; margin: 10px; padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
-        .btn { background: var(--p); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; }
+        .card { background: white; margin: 12px; padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .btn { background: var(--p); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 5px; }
         .btn-a { background: var(--a); }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px; }
-        .p-card { background: white; border-radius: 10px; padding: 12px; text-align: center; border: 1px solid #eee; }
-        .badge { background: #fff3e0; color: #ef6c00; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .btn-g { background: var(--g); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
+        .p-card { background: white; border-radius: 12px; overflow: hidden; text-align: center; border: 1px solid #eee; transition: 0.3s; position: relative; }
+        .p-img { width: 100%; height: 120px; object-fit: cover; background: #eee; }
+        .badge { position: absolute; top: 5px; right: 5px; background: var(--y); color: #333; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; }
+        #loading { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.8); display:none; justify-content:center; align-items:center; z-index:9999; }
     </style>
 </head>
 <body>
 
+<div id="loading">⌛ 處理中...</div>
+
 <div id="login-ui" style="padding:60px 25px; text-align:center;">
-    <h1 style="color:var(--p);">💎 大帥哥商城</h1>
-    <p style="color:#666;">輸入帳號密碼即可登入或自動註冊</p>
-    <input id="u" type="text" placeholder="請輸入帳號">
-    <input id="p" type="password" placeholder="請輸入密碼">
-    <button class="btn" onclick="login()">進入雲端商店</button>
+    <h1 style="color:var(--p); margin-bottom:5px;">💎 大帥哥商城</h1>
+    <p style="color:#666; font-size:14px;">新帳號輸入後按進入即可自動註冊</p>
+    <div class="card">
+        <input id="u" type="text" placeholder="使用者帳號">
+        <input id="p" type="password" placeholder="密碼">
+        <button class="btn" onclick="login()">進入商城 / 快速註冊</button>
+    </div>
 </div>
 
 <div id="main-ui" style="display:none;">
     <nav id="nb">
-        <div id="un" style="font-weight:bold;"></div>
-        <div style="font-size: 14px;">🎫 抽獎券: <span id="tk-cnt">0</span></div>
-        <button onclick="location.reload()" style="background:none;color:white;border:1px solid white;border-radius:5px;padding:2px 8px;margin-left:5px;">登出</button>
+        <div id="un" style="font-weight:bold;">👤 載入中...</div>
+        <div style="font-size: 14px; background:rgba(255,255,255,0.2); padding:4px 8px; border-radius:15px;">🎫 <span id="tk-cnt">0</span> 張</div>
     </nav>
 
-    <div id="adm-box" class="card" style="display:none; border: 2px dashed var(--a);">
-        <h3 style="margin:0 0 10px 0; color:var(--a);">🚀 官方快速上架</h3>
-        <input id="pN" placeholder="商品名稱 (例如: 隱藏版大禮包)">
-        <input id="pP" type="number" placeholder="價格 (例如: 100)">
-        <button class="btn btn-a" onclick="addP()">即時發布商品</button>
+    <div style="display:flex; padding:10px 12px; gap:5px;">
+        <button class="btn" style="flex:1;" onclick="showP('home')">🏠 逛逛</button>
+        <button class="btn" style="flex:1;" onclick="showP('lottery')">🎲 抽獎</button>
+        <button class="btn" style="flex:1;" onclick="showP('set')">⚙️ 設定</button>
     </div>
 
-    <div style="padding: 10px 15px 0;"><b style="color:#333;">🔥 今日熱賣商品</b></div>
-    <div id="plist" class="grid">載入中...</div>
+    <div id="page-home">
+        <div id="adm-box" class="card" style="display:none; border: 2px solid var(--a);">
+            <h3 style="margin:0 0 10px 0; color:var(--a);">🚀 官方管理後台</h3>
+            <input id="pN" placeholder="商品名稱">
+            <input id="pP" type="number" placeholder="價格">
+            <input id="pI" placeholder="圖片網址 (可不填)">
+            <button class="btn btn-a" onclick="addP()">即時上架商品</button>
+        </div>
+        <div style="padding:0 15px;"><b style="color:#333;">🔥 熱門推薦</b></div>
+        <div id="plist" class="grid">讀取商品中...</div>
+    </div>
+
+    <div id="page-lottery" style="display:none;" class="card">
+        <h2 style="text-align:center; color:var(--y);">🎰 幸運大抽獎</h2>
+        <p style="text-align:center;">消耗 1 張抽獎券，隨機獲得獎勵！</p>
+        <button class="btn btn-g" onclick="draw()">花費 1 🎫 開始抽獎</button>
+        <div id="res" style="margin-top:20px; text-align:center; font-size:20px; font-weight:bold; color:var(--a);"></div>
+    </div>
+
+    <div id="page-set" style="display:none;" class="card">
+        <h3>⚙️ 個人設定</h3>
+        <p>帳號 ID: <span id="set-id"></span></p>
+        <label>修改顯示名稱：</label>
+        <input id="new-name" placeholder="輸入新暱稱">
+        <button class="btn" onclick="saveSet()">儲存修改</button>
+        <button class="btn" style="background:#888; margin-top:20px;" onclick="location.reload()">登出帳號</button>
+    </div>
 </div>
 
 <script>
-    // --- 核心連線設定 (新加坡伺服器) ---
+    // --- 連線設定 (已鎖定新加坡伺服器) ---
     const conf = { databaseURL: "https://big-handsome-default-rtdb.asia-southeast1.firebasedatabase.app/" };
     firebase.initializeApp(conf);
     const db = firebase.database();
-    let curU = null;
+    let me = null;
 
-    // 1. 登入與自動註冊邏輯
+    // 登入 & 自動註冊
     function login() {
-        const u = document.getElementById('u').value.trim();
+        const u = document.getElementById('u').value.trim().toLowerCase();
         const p = document.getElementById('p').value;
-        if(!u || !p) return alert('請填寫帳號密碼');
+        if(!u || !p) return alert('請填寫完整');
 
-        // Admin 官方判定
+        showL(true);
         if(u === 'admin' && p === '8888') {
-            curU = { id: 'admin', name: '大帥哥官方', role: 'admin' };
+            me = { id:'admin', name:'大帥哥官方', role:'admin', tk:999 };
             start();
         } else {
-            // 一般用戶註冊/登入
             db.ref('users/' + u).once('value', s => {
                 let d = s.val();
                 if(!d) {
-                    d = { id: u, pass: p, role: 'user', name: u, tk: 10 }; // 新人送10張抽獎券
+                    d = { id:u, pass:p, name:u, role:'user', tk:5 };
                     db.ref('users/' + u).set(d);
-                    alert('歡迎新店員註冊！已贈送 10 張抽獎券');
+                    alert('🎉 註冊成功！歡迎加入大帥哥商城，送你 5 張抽獎券！');
                 }
-                if(d.pass === p) { curU = d; start(); }
-                else { alert('密碼錯誤！'); }
+                if(d.pass === p) { me = d; start(); }
+                else { alert('密碼不正確'); showL(false); }
             });
         }
     }
 
-    // 2. 啟動商店與權限切換
     function start() {
+        showL(false);
         document.getElementById('login-ui').style.display = 'none';
         document.getElementById('main-ui').style.display = 'block';
-        document.getElementById('un').innerText = '👤 ' + curU.name;
+        document.getElementById('set-id').innerText = me.id;
+        document.getElementById('new-name').value = me.name;
         
-        // 判斷是否為官方身分
-        if(curU.role === 'admin') {
+        if(me.role === 'admin') {
             document.getElementById('adm-box').style.display = 'block';
             document.getElementById('nb').classList.add('is-admin');
         }
 
-        // 監聽抽獎券數量
-        db.ref('users/' + curU.id + '/tk').on('value', s => {
-            document.getElementById('tk-cnt').innerText = s.val() || 0;
-            curU.tk = s.val() || 0;
+        // 即時監控抽獎券與暱稱
+        db.ref('users/' + me.id).on('value', s => {
+            if(s.val()) {
+                me = s.val();
+                document.getElementById('un').innerText = '👤 ' + me.name;
+                document.getElementById('tk-cnt').innerText = me.tk || 0;
+            }
         });
-
         loadP();
     }
 
-    // 3. 官方上架功能
+    // 上架功能 (含圖片)
     function addP() {
         const n = document.getElementById('pN').value;
         const p = document.getElementById('pP').value;
-        if(n && p) {
-            db.ref('products').push({ n, p, time: Date.now() }).then(() => {
-                alert('✅ 官方商品已成功發布到雲端！');
-                document.getElementById('pN').value = '';
-                document.getElementById('pP').value = '';
-            });
-        }
+        const i = document.getElementById('pI').value || 'https://via.placeholder.com/150?text=No+Image';
+        if(!n || !p) return alert('名稱價格必填');
+        
+        db.ref('products').push({ n, p, i, t: Date.now() }).then(() => {
+            alert('✅ 官方商品已發布！');
+            document.getElementById('pN').value = '';
+            document.getElementById('pP').value = '';
+            document.getElementById('pI').value = '';
+        });
     }
 
-    // 4. 載入商品與購買/提醒邏輯
+    // 載入商品
     function loadP() {
-        db.ref('products').orderByChild('time').on('value', s => {
+        db.ref('products').limitToLast(20).on('value', s => {
             const list = document.getElementById('plist');
             list.innerHTML = '';
             const data = s.val();
             for(let k in data) {
                 list.innerHTML += `
-                <div class="p-card card">
-                    <span class="badge">新品</span>
-                    <div style="font-weight:bold;margin:8px 0;">${data[k].n}</div>
-                    <div style="color:var(--a);font-weight:bold;">$${data[k].p}</div>
-                    <button class="btn" style="padding:6px;font-size:13px;margin-top:8px;" onclick="buy('${k}','${data[k].n}')">立即購買</button>
+                <div class="p-card">
+                    <div class="badge">$${data[k].p}</div>
+                    <img class="p-img" src="${data[k].i}">
+                    <div style="padding:8px; font-weight:bold; font-size:14px;">${data[k].n}</div>
+                    <button class="btn" style="width:90%; padding:5px; margin-bottom:8px; font-size:12px;" onclick="buy('${data[k].n}')">🛒 購買</button>
                 </div>`;
             }
         });
     }
 
-    // 5. 購買提醒與抽獎券連動
-    function buy(pid, name) {
-        if(confirm('確認要購買「' + name + '」嗎？')) {
-            alert('🛍️ 購買成功！\n系統已發送提醒給店長：' + curU.name + ' 購買了 ' + name);
-            // 購買後送一張抽獎券作為獎勵
-            db.ref('users/' + curU.id + '/tk').set((curU.tk || 0) + 1);
+    // 抽獎系統
+    function draw() {
+        if(me.tk < 1) return alert('抽獎券不足！多買點東西賺券吧。');
+        const prizes = ['恭喜獲得：特級大禮包！', '哎呀：銘謝惠顧', '恭喜獲得：商城折扣碼', '恭喜獲得：店長簽名照'];
+        const res = prizes[Math.floor(Math.random() * prizes.length)];
+        
+        db.ref('users/' + me.id + '/tk').set(me.tk - 1).then(() => {
+            document.getElementById('res').innerText = '抽獎中...';
+            setTimeout(() => { document.getElementById('res').innerText = res; }, 1000);
+        });
+    }
+
+    // 設定功能
+    function saveSet() {
+        const nn = document.getElementById('new-name').value.trim();
+        if(nn) {
+            db.ref('users/' + me.id + '/name').set(nn).then(() => alert('修改成功！'));
         }
     }
+
+    // 購買提示
+    function buy(n) {
+        if(confirm('確認購買「' + n + '」？')) {
+            alert('🛍️ 訂單已發送！\n請連繫店長進行付款，祝您購物愉快！');
+        }
+    }
+
+    // 頁面切換
+    function showP(p) {
+        ['home','lottery','set'].forEach(i => document.getElementById('page-'+i).style.display = 'none');
+        document.getElementById('page-'+p).style.display = 'block';
+    }
+
+    function showL(b) { document.getElementById('loading').style.display = b ? 'flex' : 'none'; }
 </script>
 </body>
 </html>
