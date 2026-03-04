@@ -104,7 +104,27 @@
                     alert("歡迎新朋友！送你 5 張券！");
                 } else if(d.pass === p) { curU = d; }
                 else { return alert("密碼錯誤"); }
-                start();
+                start();    function start() {
+        document.getElementById('auth-overlay').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        document.getElementById('user-display').innerText = curU.name || curU.id;
+        
+        // --- 就是下面這幾行，決定你會不會看到紅框框 ---
+        if(curU.id === 'admin') { 
+            document.getElementById('adm-nav').style.display = 'inline-block';
+            document.getElementById('adm-post').style.display = 'block'; // 顯示上架框
+            document.getElementById('navbar').classList.add('is-admin'); // 導覽列變紅色
+        }
+        // ------------------------------------------
+        
+        db.ref('users/'+curU.id+'/tk').on('value', s => {
+            document.getElementById('tk-cnt').innerText = s.val() || 0;
+            curU.tk = s.val() || 0;
+        });
+        listenP();
+        listenL();
+    }
+
             });
         }
     }
