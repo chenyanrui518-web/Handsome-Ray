@@ -3,209 +3,114 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>大帥哥官方 - 旗艦雲端商城</title>
+    <title>大帥哥旗艦商城</title>
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
     <style>
-        :root { --primary: #1976d2; --admin: #d32f2f; --bg: #f8f9fa; }
-        body { font-family: "Microsoft JhengHei", sans-serif; background: var(--bg); margin: 0; padding-bottom: 60px; }
-        nav { background: var(--primary); color: white; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        nav.is-admin { background: var(--admin); }
-        .nav-group { display: flex; gap: 5px; }
-        .nav-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 8px; border-radius: 4px; font-size: 12px; cursor: pointer; }
-        .content { padding: 15px; max-width: 800px; margin: auto; }
-        .page { display: none; }
-        .page.active { display: block; }
-        .card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 15px; }
-        input, textarea { padding: 12px; border: 1px solid #ddd; border-radius: 8px; width: 100%; box-sizing: border-box; margin-bottom: 10px; font-size: 16px; }
-        .btn { padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; color: white; font-size: 16px; }
-        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-        .p-img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; background: #eee; }
+        :root { --p: #1976d2; --a: #d32f2f; }
+        body { font-family: sans-serif; margin: 0; background: #f0f2f5; padding-bottom: 50px; }
+        nav { background: var(--p); color: white; padding: 10px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        nav.adm { background: var(--a); }
+        .card { background: white; margin: 10px; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        input, textarea { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        .btn { background: var(--p); color: white; border: none; padding: 10px; width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-a { background: var(--a); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+        .p-card { background: white; border-radius: 8px; overflow: hidden; text-align: center; padding: 10px; }
+        .p-img { width: 100%; height: 100px; object-fit: cover; background: #eee; }
     </style>
 </head>
 <body>
 
-<div id="auth-overlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:var(--primary);display:flex;justify-content:center;align-items:center;z-index:2000;">
-    <div style="background:white;padding:30px;border-radius:20px;width:280px;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.2);">
-        <h2 style="color:var(--primary);margin-bottom:5px;">💎 大帥哥商城</h2>
-        <p style="font-size:12px;color:#666;margin-bottom:20px;">輸入新帳號即可自動註冊</p>
-        <input type="text" id="u-in" placeholder="帳號 (自訂)">
-        <input type="password" id="p-in" placeholder="密碼">
-        <button class="btn" style="background:var(--primary)" onclick="doAuth()">進入商店</button>
-    </div>
+<div id="login-ui" style="padding:50px 20px; text-align:center;">
+    <h2>💎 大帥哥商城</h2>
+    <input id="u" type="text" placeholder="帳號">
+    <input id="p" type="password" placeholder="密碼">
+    <button class="btn" onclick="login()">進入商店</button>
 </div>
 
-<div id="app" style="display:none;">
-    <nav id="navbar">
-        <div style="font-size:14px;">👤 <span id="user-display"></span></div>
-        <div class="nav-group">
-            <button class="nav-btn" onclick="showP('shop')">🛒 商店</button>
-            <button class="nav-btn" onclick="showP('lottery')">🎟️ 抽獎</button>
-            <button id="adm-nav" class="nav-btn" style="display:none;" onclick="showP('admin')">📊 數據</button>
-            <button class="nav-btn" onclick="location.reload()" style="background:#000;">登出</button>
+<div id="main-ui" style="display:none;">
+    <nav id="nb">
+        <div id="un"></div>
+        <div>
+            <button onclick="show('s')" style="background:none;color:white;border:1px solid white;padding:3px 8px;">商店</button>
+            <button onclick="location.reload()" style="background:none;color:white;border:none;padding:3px 8px;">登出</button>
         </div>
     </nav>
 
-    <div class="content">
-        <div id="page-shop" class="page active">
-            <div id="adm-post" class="card" style="display:none; border: 2px solid var(--admin);">
-                <h3 style="color:var(--admin); margin-top:0;">🚀 官方快速上架</h3>
-                <input type="text" id="pN" placeholder="商品名稱">
-                <input type="number" id="pP" placeholder="價格">
-                <input type="text" id="pI" placeholder="圖片網址">
-                <textarea id="pD" placeholder="商品描述..."></textarea>
-                <button class="btn" style="background:var(--admin)" onclick="upP()">發布商品</button>
-            </div>
-            <h3 style="margin-top:0;">🔥 推薦商品</h3>
-            <div id="p-list" class="product-grid">連線中...</div>
+    <div id="s-page">
+        <div id="adm-box" class="card" style="display:none; border: 2px solid var(--a);">
+            <h3 style="margin:0; color:var(--a);">🚀 快速上架</h3>
+            <input id="pN" placeholder="商品名稱">
+            <input id="pP" type="number" placeholder="價格">
+            <button class="btn btn-a" onclick="addP()">即時發布</button>
         </div>
-
-        <div id="page-lottery" class="page">
-            <div class="card" style="text-align:center; padding:30px 15px;">
-                <h3>🎟️ 幸運大抽獎</h3>
-                <div style="font-size:18px; margin-bottom:20px;">我的抽獎券：<b id="tk-cnt" style="color:red;font-size:24px;">0</b></div>
-                <button class="btn" style="background:#ff9800; font-size:20px;" onclick="draw()">即刻抽獎！</button>
-                <div id="draw-res" style="margin-top:20px; font-size:18px; color:#4caf50; font-weight:bold;"></div>
-            </div>
-        </div>
-
-        <div id="page-admin" class="page">
-            <div class="card">
-                <h3>📊 雲端即時日誌</h3>
-                <div id="log-box" style="font-size:13px; line-height:1.8;"></div>
-            </div>
-        </div>
+        <div id="plist" class="grid">載入中...</div>
     </div>
 </div>
 
 <script>
-    // --- 關鍵連線資訊 ---
-    const firebaseConfig = { 
-        // --- 大帥哥專屬：精準定位網址 ---
-    const firebaseConfig = { 
-        databaseURL: "https://big-handsome-default-rtdb.asia-southeast1.firebasedatabase.app/" 
-    };
-
-    };
-    firebase.initializeApp(firebaseConfig);
+    // --- 這次我幫你把新加坡伺服器網址直接鎖定，絕對不會斷行 ---
+    const conf = { databaseURL: "https://big-handsome-default-rtdb.asia-southeast1.firebasedatabase.app/" };
+    firebase.initializeApp(conf);
     const db = firebase.database();
-    let curU = null;
+    let me = null;
 
-    function doAuth() {
-        const u = document.getElementById('u-in').value.trim();
-        const p = document.getElementById('p-in').value;
-        if(!u || !p) return alert("請輸入帳密");
-        if(u === "admin" && p === "8888") {
-            curU = { id: "admin", name: "大帥哥官方", role: "admin", tk: 999 };
+    function login() {
+        const u = document.getElementById('u').value.trim();
+        const p = document.getElementById('p').value;
+        if(u==='admin' && p==='8888') {
+            me = { id:'admin', name:'店長', role:'admin' };
             start();
-        } else {
+        } else if(u && p) {
             db.ref('users/'+u).once('value', s => {
-                const d = s.val();
+                let d = s.val();
                 if(!d) {
-                    const nU = { id: u, pass: p, tk: 5, role: "user" };
-                    db.ref('users/'+u).set(nU);
-                    curU = nU;
-                    alert("歡迎新朋友！送你 5 張券！");
-                } else if(d.pass === p) { curU = d; }
-                else { return alert("密碼錯誤"); }
-                start();    function start() {
-        document.getElementById('auth-overlay').style.display = 'none';
-        document.getElementById('app').style.display = 'block';
-        document.getElementById('user-display').innerText = curU.name || curU.id;
-        
-        // --- 就是下面這幾行，決定你會不會看到紅框框 ---
-        if(curU.id === 'admin') { 
-            document.getElementById('adm-nav').style.display = 'inline-block';
-            document.getElementById('adm-post').style.display = 'block'; // 顯示上架框
-            document.getElementById('navbar').classList.add('is-admin'); // 導覽列變紅色
-        }
-        // ------------------------------------------
-        
-        db.ref('users/'+curU.id+'/tk').on('value', s => {
-            document.getElementById('tk-cnt').innerText = s.val() || 0;
-            curU.tk = s.val() || 0;
-        });
-        listenP();
-        listenL();
-    }
-
+                    d = { id:u, pass:p, role:'user' };
+                    db.ref('users/'+u).set(d);
+                }
+                if(d.pass === p) { me = d; start(); }
+                else { alert('密碼錯'); }
             });
         }
     }
 
     function start() {
-        document.getElementById('auth-overlay').style.display = 'none';
-        document.getElementById('app').style.display = 'block';
-        document.getElementById('user-display').innerText = curU.name || curU.id;
-        if(curU.role === 'admin') {
-            document.getElementById('adm-nav').style.display = 'inline-block';
-            document.getElementById('adm-post').style.display = 'block';
-            document.getElementById('navbar').classList.add('is-admin');
+        document.getElementById('login-ui').style.display = 'none';
+        document.getElementById('main-ui').style.display = 'block';
+        document.getElementById('un').innerText = '👤 ' + me.name || me.id;
+        if(me.role === 'admin') {
+            document.getElementById('adm-box').style.display = 'block';
+            document.getElementById('nb').className = 'adm';
         }
-        db.ref('users/'+curU.id+'/tk').on('value', s => {
-            document.getElementById('tk-cnt').innerText = s.val() || 0;
-            curU.tk = s.val() || 0;
-        });
-        listenP();
-        listenL();
-        addLog(curU.id + " 進入商店");
+        loadP();
     }
 
-    function upP() {
+    function addP() {
         const n = document.getElementById('pN').value;
         const p = document.getElementById('pP').value;
-        const i = document.getElementById('pI').value || "https://via.placeholder.com/150";
-        const d = document.getElementById('pD').value;
         if(n && p) {
-            db.ref('products').push({ n, p, i, d });
-            alert("上架成功！");
-            addLog("官方上架了: " + n);
+            db.ref('products').push({ n, p }).then(() => {
+                alert('成功！');
+                document.getElementById('pN').value = '';
+                document.getElementById('pP').value = '';
+            });
         }
     }
 
-    function listenP() {
+    function loadP() {
         db.ref('products').on('value', s => {
+            const list = document.getElementById('plist');
+            list.innerHTML = '';
             const data = s.val();
-            const list = document.getElementById('p-list');
-            list.innerHTML = "";
-            for(let key in data) {
-                const item = data[key];
-                list.innerHTML += `<div class="card" style="padding:10px;">
-                    <img src="${item.i}" class="p-img">
-                    <div style="font-weight:bold;margin:5px 0;">${item.n}</div>
-                    <div style="color:red;font-weight:bold;">$${item.p}</div>
-                    <button class="btn" style="background:#4caf50;padding:5px;margin-top:5px;font-size:12px;" onclick="alert('預訂成功！')">購買</button>
-                    ${curU.role==='admin'? `<button onclick="db.ref('products/${key}').remove()" style="border:none;background:none;color:#999;font-size:10px;margin-top:5px;">[刪除]</button>` : ''}
+            for(let k in data) {
+                list.innerHTML += `<div class="p-card card">
+                    <div style="font-weight:bold;">${data[k].n}</div>
+                    <div style="color:red;">$${data[k].p}</div>
+                    <button class="btn" style="padding:5px;font-size:12px;margin-top:5px;" onclick="alert('預訂成功')">購買</button>
                 </div>`;
             }
         });
-    }
-
-    function draw() {
-        if(curU.tk <= 0) return alert("沒券了");
-        curU.tk--;
-        db.ref('users/'+curU.id+'/tk').set(curU.tk);
-        const res = ["💎 大帥哥貼紙", "☕ 免費飲料", "🎫 9折券", "❌ 下次努力"][Math.floor(Math.random()*4)];
-        document.getElementById('draw-res').innerText = "🎉 抽中：" + res;
-        addLog(curU.id + " 抽中 " + res);
-    }
-
-    function addLog(msg) {
-        db.ref('logs').push({ msg: "[" + new Date().toLocaleTimeString() + "] " + msg });
-    }
-
-    function listenL() {
-        db.ref('logs').limitToLast(10).on('value', s => {
-            const data = s.val();
-            const box = document.getElementById('log-box');
-            box.innerHTML = "";
-            for(let k in data) box.innerHTML = `<div>${data[k].msg}</div>` + box.innerHTML;
-        });
-    }
-
-    function showP(pId) {
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-        document.getElementById('page-' + pId).classList.add('active');
     }
 </script>
 </body>
