@@ -81,7 +81,11 @@
 <script>
     // --- 關鍵連線資訊 ---
     const firebaseConfig = { 
-    databaseURL: "https://big-handsome-default-rtdb.firebaseio.com/"
+        // --- 大帥哥專屬：精準定位網址 ---
+    const firebaseConfig = { 
+        databaseURL: "https://big-handsome-default-rtdb.asia-southeast1.firebasedatabase.app/" 
+    };
+
     };
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
